@@ -48,16 +48,22 @@ fastbootd 只是用户空间的 fastboot 实现，锁态下既不能解锁也不
 
 ### 3. BROM / Preloader / DA 路线
 
-试过：
+**最初几次尝试（失败）**：
 
 - `adb reboot edl`：只是普通重启，进系统；
-- 关机键组合（音量上下 + 插线等）：进的是 **ColorOS 恢复菜单**（重启/格式化/关机），不是 BROM；
-- `adb reboot -p` 关机插电：自动以 `cold,charger` 开机；
-- MTK9400-Pro / MTK DeepLoader v2.0.0（内置 `OPLUS_DA_mt6991.bin` + `OPLUS_mt6991.auth`，`mtk.py printgpt`）轮询：全程没有出现任何 Preloader/BROM USB 设备，DA 握手从未开始，自然“拿不到分区表”。
+- 关机键组合：当时没有**一直按住音量上+音量下+电源键**（松开或只按一部分），进的是 ColorOS 恢复菜单或自动充电开机；
+- MTK9400-Pro / MTK DeepLoader v2.0.0（内置 `OPLUS_DA_mt6991.bin` + `OPLUS_mt6991.auth`，`mtk.py printgpt`）轮询：只盯着 MTK 常见的 `0E8D:0003` / `0E8D:2000` 设备，全程没有出现，DA 握手从未开始，自然“拿不到分区表”。
 
-结论：**按当时尝试的方式，本机的 Preloader/BROM 不向 Windows 暴露**，没有可用的底层救砖/回读通道。这也是后来“直接写 `lk_a` 风险很高”的根本原因。
+**后来成功的方法（实测）**：
 
-> **后续更新（2026-12-31 晚）**：作者之后通过另一套断电/按键时序成功进入 BROM，MTK DeepLoader（C16）读到了完整 GPT，并完成了 92 个分区的全盘备份与关键分区备份。因此 BROM 不是绝对进不去；具体入口步骤待作者补充。写 `lk_a` 前的风险评估应以“你当前是否能进 BROM”为准。
+1. 平板彻底关机；
+2. **一直按住 音量上 + 音量下 + 电源键**，不要松手；
+3. 插 USB 线连电脑（继续按住）；
+4. Windows 会出现 OPPO 的下载/Preloader 端口 **`22D9:0006`**（不是 `0E8D:*`，也不是正常系统的 ADB 端口 `22D9:2769`）；
+5. 用 Zadig 2.9：`Options → List All Devices` → 选 `22D9:0006` → 驱动选 `WinUSB` → `Install Driver`；
+6. 打开 MTK DeepLoader v2.0.0，选 `C16`（成功日志配置为 `C16` + BROM，auth 使用工具内置的 `OPLUS_DA_mt6991.bin` / `OPLUS_mt6991.auth`），连接后即可读取完整 GPT。
+
+作者用这套方法完成了 **92 个分区的全盘备份** 和 **关键分区备份**（含 `lk_a`、`boot`、`super`、`nvdata`、`nvram`、`persist`、`otp`、`seccfg` 等）。所以进入下载模式的关键是：**按键组合要一直按住，并且端口是 OPPO 的 `22D9:0006`**。
 
 ### 4. 临时 root 反复掉
 
@@ -76,7 +82,7 @@ LSPrivilege 的 root 在普通重启后必然失效；每次重开都要重新�
 
 代价：
 
-- 写错/镜像不兼容时没有 BROM 可救；
+- 写错/镜像不兼容可能硬砖；虽然后来实测能进 `22D9:0006`（DeepLoader C16）做备份/恢复，但恢复过程繁琐，仍应视为高风险操作；
 - 以后 OTA 可能覆盖 `lk_a`；
 - `cert2` 的 override 依赖 MTK 校验实现接受前置的哈希覆盖块，未在本机之外的设备上验证。
 

@@ -2,17 +2,22 @@
 
 ## 风险（必须读）
 
-### 1. 没有 BROM / Preloader 救砖通道
+### 1. Preloader / BROM：可以进，但刷写仍有风险
 
-本机实测：
+进入方式（实测）：
 
-- `adb reboot edl` 不会进入 EDL，只是正常重启；
-- 关机键组合（音量上+下+插线等）进入的是 ColorOS 恢复菜单，不是 BROM；
-- MTK DeepLoader v2.0.0（内置 `OPLUS_DA_mt6991.bin` / `OPLUS_mt6991.auth`）与 `mtk.py printgpt` 轮询等不到任何 Preloader/BROM USB 设备（`0E8D:0003` / `0E8D:2000` 等）。
+1. 平板彻底关机；
+2. **一直按住 音量上 + 音量下 + 电源键**（不要中途松开）；
+3. 插 USB 线连电脑（继续按住）；
+4. Windows 会出现 OPPO 的下载端口 **`22D9:0006`**；
+5. 用 Zadig 2.9：`Options → List All Devices` → 选 `22D9:0006` → 驱动选 `WinUSB` → `Install Driver`；
+6. 打开 MTK DeepLoader v2.0.0，选 `C16`（成功日志为 `C16` + BROM，auth 使用内置 `OPLUS_DA_mt6991.bin` / `OPLUS_mt6991.auth`）连接，即可读取完整 GPT、备份分区。
 
-所以写坏 `lk_a` 后，本机没有“重新刷回原厂 lk”的通道。最坏情况：不能开机、不能进 fastboot，只能找 OPPO 售后或授权线刷点。
+作者用这套方法完成了 **92 个分区的全盘备份**和**关键分区备份**（含 `nvdata`、`nvram`、`persist`、`otp`、`seccfg` 等）。
 
-> **后续更新（2026-12-31 晚）**：作者之后成功进入 BROM（MTK DeepLoader，C16），读取完整 GPT 并备份了 92 个分区（含 `lk_a`、`boot`、`super`、`nvdata`、`persist`、`seccfg` 等），证明 BROM 通道在正确的进入方式下是可用的。具体进入步骤待补充；如果你已经能稳定进 BROM，写坏 `lk_a` 的可恢复性会好很多（但 BROM 刷写本身仍需谨慎）。
+之前的失败原因：只盯着 MTK 常见的 `0E8D:0003` / `0E8D:2000` 轮询，而且没有**一直按住**音量上+下+电源；松开或按法不对会进 ColorOS 恢复菜单或直接充电开机。端口是 OPPO 的 `22D9:0006`，不是 `0E8D:*`，也不是正常系统的 ADB 端口 `22D9:2769`。
+
+> 能进下载模式/有备份 ≠ 可以随便刷。写错分区仍然可能变砖，需要重新进 `22D9:0006` 用 DeepLoader 写回；请先备份再操作。
 
 ### 2. B 槽为空
 
@@ -61,7 +66,16 @@ adb reboot bootloader
 
 ### Q：能纯按键进 fastboot 吗？
 
-**未验证。** 本机实测“音量上+下+插线”进入的是 ColorOS 恢复菜单。理论上 MTK/OPPO 机器可能用“电源 + 音量下”或“电源 + 音量上”进 fastboot，但在 `OPD2506` 上没测过；而且不同 ColorOS 版本行为可能不同。想确认的话可以接上电脑，逐个组合尝试并同时看 USB 枚举（是否出现 `0E8D:201C`）。
+**未验证。** 本机实测：**一直按住 音量上+音量下+电源键** 再插 USB 进的是 OPPO 的 Preloader 下载端口 `22D9:0006`（见下面 Q），不是 fastboot；只按音量上+下+插线等不完整操作会进 ColorOS 恢复菜单或充电开机。理论上可能还有别的组合进 fastboot，但 `OPD2506` 上没测过。想确认可以接电脑逐个试，同时看 USB 是否出现 `0E8D:201C`。
+
+### Q：怎么进 Preloader / BROM（`22D9:0006`）？
+
+1. 平板彻底关机；
+2. **一直按住 音量上 + 音量下 + 电源键**，全程不松；
+3. 插 USB 连电脑；
+4. Windows 会出现 `22D9:0006`（OPPO 下载端口，不是 `0E8D:*`，也不是 ADB 的 `22D9:2769`）；
+5. Zadig 2.9：`Options → List All Devices` → 选 `22D9:0006` → `WinUSB` → `Install Driver`；
+6. MTK DeepLoader v2.0.0 选 `C16`（成功日志为 `C16` + BROM，用内置 `OPLUS_DA_mt6991.bin` / `OPLUS_mt6991.auth`）连接，即可读 GPT、备份/恢复分区。
 
 ### Q：怎么退出 fastboot？
 

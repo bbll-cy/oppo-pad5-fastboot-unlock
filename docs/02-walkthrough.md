@@ -2,7 +2,7 @@
 
 > 以本机 OPPO Pad 5（`OPD2506`，`16.0.0.204`，内核 `6.6.66`）为准。所有路径、哈希都来自自己设备的实测。
 >
-> **警告**：最后一步写 `lk_a` 不可逆，本机没有 BROM 救砖通道。每一步都先核对输出，不要跳步。
+> **警告**：最后一步写 `lk_a` 不可逆。作者写的时候还没有验证 BROM 通道；后来才实测出“按住 音量上+下+电源 进 `22D9:0006`”的方法（见文末附录和 `04-faq-and-risks.md`）。每一步都先核对输出，不要跳步。
 
 ## 0. 准备
 
@@ -270,3 +270,17 @@ adb shell 'getprop sys.boot_completed; getprop ro.boot.slot_suffix; getprop ro.b
 - 解锁能力一直在，直到 `lk_a` 被覆盖（OTA / 线刷 / 重新锁 BL 等）。
 - **不要 OTA**。如果必须更新，先确认新版 `lk_a` 状态或重新走一遍本流程。
 - 解锁 `fastboot flashing unlock` 会清空数据；要做之前先备份并明确后果。
+
+## 附：进入 Preloader / BROM（`22D9:0006`）做全盘备份
+
+后来实测成功的进入方式：
+
+1. 平板彻底关机；
+2. **一直按住 音量上 + 音量下 + 电源键**，不要松手；
+3. 插 USB 连电脑（继续按住）；
+4. Windows 出现 OPPO 下载端口 **`22D9:0006`**；
+5. Zadig 2.9：`Options → List All Devices` → 选 `22D9:0006` → `WinUSB` → `Install Driver`；
+6. 打开 MTK DeepLoader v2.0.0，选 `C16`（成功日志为 `C16` + BROM，使用内置 `OPLUS_DA_mt6991.bin` / `OPLUS_mt6991.auth`）连接；
+7. 在 DeepLoader 的“备份与恢复”里做全盘备份（作者备份到了 92 个分区）和关键分区备份（`nvdata`、`nvram`、`persist`、`otp`、`seccfg` 等）。
+
+要点：**按键要一直按住**；端口是 OPPO 的 `22D9:0006`，不是 `0E8D:0003` / `0E8D:2000`（MTK 通用 BROM/Preloader）。写入/恢复操作仍然风险很高，备份是底线。

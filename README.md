@@ -17,6 +17,7 @@
 | 是否执行解锁 | **否**（`unlocked` 仍为 `no`，数据未清） |
 | 回系统 | `reboot` 后正常开机：`sys.boot_completed=1`、`verifiedbootstate=green`、`flash.locked=1` |
 | 进入 fastboot | 系统内 `adb reboot bootloader`（已验证）；按键组合未验证 |
+| 下载模式 / 备份 | 关机后**按住 音量上+音量下+电源键**连 USB → `22D9:0006`；Zadig 绑 WinUSB 后 DeepLoader（C16）可读 GPT、全盘备份 92 个分区（已验证） |
 
 ## 直接下载：补丁 lk 镜像
 
@@ -68,8 +69,9 @@ python scripts/fb_raw.py --allow-unsafe cmd "flashing unlock"
 
 ## 为什么值得记录
 
-- 这台机器最初**没有抓到 BROM / Preloader 下载模式**：`adb reboot edl`、按键组合、MTK DeepLoader / mtkclient 轮询都抓不到 `0E8D:0003` / `0E8D:2000` 等设备，DA 握手从未成功。所以写坏 `lk_a` 在该状态下没有本机自救通道，风险必须先讲清楚。
-  - **后续更新（2026-12-31 晚）**：作者之后用 MTK DeepLoader（C16 / BROM）成功连上并读取了完整 GPT、做了 92 个分区的全盘备份；说明 BROM 并非绝对不可用，只是与进入时机/操作方式有关。具体进入步骤待补充。写 `lk_a` 之前是否已有这条通道，请以你自己的实测为准。
+- **Preloader / BROM 进入方式（实测）**：平板关机 → **一直按住 音量上 + 音量下 + 电源键**（全程不松）→ 用 USB 线连电脑 → Windows 会出现 OPPO 的下载端口 **`22D9:0006`**（不是 MTK 常见的 `0E8D:*`）→ 用 Zadig 2.9（`Options → List All Devices`）给这个端口装 WinUSB 驱动 → 打开 MTK DeepLoader v2.0.0，选 `C16`（成功日志为 `C16` + BROM，使用工具自带的 `OPLUS_DA_mt6991.bin` / `OPLUS_mt6991.auth`）连接，即可读取完整 GPT 并备份分区。
+  - 作者用它完成了 92 个分区的全盘备份（含 `lk_a`、`boot`、`super`、`nvdata`、`persist`、`seccfg` 等）和关键分区备份。
+  - 之前几次失败，是因为只盯着 `0E8D:0003` / `0E8D:2000` 端口、没有一直按住这个组合键（松开或只按一部分会进 ColorOS 恢复/充电），所以一直没等到 `22D9:0006`。
 - **B 槽是空的**：`lk_b` 等分区全 0，社区常见的“刷到 inactive slot 再切槽”方案在这台机器上不可用，只能直接写活动槽 `lk_a`。
 - **fastbootd ≠ fastboot**：`adb reboot fastboot` 进的是用户空间 fastbootd（`18D1:4EE0`，`is-userspace: yes`），`flashing unlock` 返回 `Unable to open fastboot HAL`，不能解锁，也不能在锁态刷分区。
 - **Windows 驱动坑**：真正的 LK fastboot 枚举为 `0E8D:201C`，不是 Google USB 驱动里的 `18D1:*`。Zadig 装通用 WinUSB 后 libusb 能直接通信，但 Google `fastboot.exe` 可能仍然不识别；本仓库附了一个只读的裸 fastboot 协议脚本 [`scripts/fb_raw.py`](scripts/fb_raw.py)。
@@ -103,7 +105,7 @@ LICENSE
 
 - 本记录只在这**一台** `OPD2506` / `16.0.0.204` / 内核 `6.6.66` 上实测过；其他固件版本可能偏移不同、cert2 结构不同，甚至完全不支持。
 - 写入前必须确认：活动槽是 `a`、`/dev/block/by-name/lk_a` 的大小是 `16777216`、设备读出的 `lk_a` 哈希与上表原厂值一致。
-- 如果刷错/补丁无效，最坏结果是卡开机 logo / 无法进 fastboot。作者后来成功通过 MTK DeepLoader（C16/BROM）读取 GPT 并完成全盘备份，说明 BROM 在合适操作下可用，但不保证每台/每次都能进；进入方法待补充。
+- 如果刷错或补丁无效，最坏结果是卡开机 logo、无法进入系统或 fastboot。已实测可按上面的按键组合进 `22D9:0006`（DeepLoader C16）做全盘备份/恢复，但恢复过程并不轻松，刷写前务必先备份 `lk_a` 并确认版本；不保证每台电脑/每次按键都能一次成功。
 - **不要装系统 OTA 更新**：更新可能覆盖 `lk_a` 回到原厂（能力消失），或者在已修改引导上出现不可预期的结果。
 - 真正执行 `fastboot flashing unlock` 会**清空全部数据**；本仓库只验证到“解锁能力为 true”，没有执行解锁。
 
