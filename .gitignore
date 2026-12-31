@@ -3,6 +3,8 @@
 *.bin
 *.apk
 *.zip
+# exception: the one patched lk published for the exact 16.0.0.204 firmware
+!firmware/lk_a_patched_OPD2506_16.0.0.204.img
 
 # local working files
 work/
