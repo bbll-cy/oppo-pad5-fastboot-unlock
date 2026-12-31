@@ -30,7 +30,8 @@
 
 ## 为什么值得记录
 
-- 这台机器**没有可用的 BROM / Preloader 下载模式**：`adb reboot edl`、按键组合、MTK DeepLoader / mtkclient 轮询都抓不到 `0E8D:0003` / `0E8D:2000` 等设备，DA 握手从未成功。所以写坏 `lk_a` 没有本机自救通道，风险必须先讲清楚。
+- 这台机器最初**没有抓到 BROM / Preloader 下载模式**：`adb reboot edl`、按键组合、MTK DeepLoader / mtkclient 轮询都抓不到 `0E8D:0003` / `0E8D:2000` 等设备，DA 握手从未成功。所以写坏 `lk_a` 在该状态下没有本机自救通道，风险必须先讲清楚。
+  - **后续更新（2026-12-31 晚）**：作者之后用 MTK DeepLoader（C16 / BROM）成功连上并读取了完整 GPT、做了 92 个分区的全盘备份；说明 BROM 并非绝对不可用，只是与进入时机/操作方式有关。具体进入步骤待补充。写 `lk_a` 之前是否已有这条通道，请以你自己的实测为准。
 - **B 槽是空的**：`lk_b` 等分区全 0，社区常见的“刷到 inactive slot 再切槽”方案在这台机器上不可用，只能直接写活动槽 `lk_a`。
 - **fastbootd ≠ fastboot**：`adb reboot fastboot` 进的是用户空间 fastbootd（`18D1:4EE0`，`is-userspace: yes`），`flashing unlock` 返回 `Unable to open fastboot HAL`，不能解锁，也不能在锁态刷分区。
 - **Windows 驱动坑**：真正的 LK fastboot 枚举为 `0E8D:201C`，不是 Google USB 驱动里的 `18D1:*`。Zadig 装通用 WinUSB 后 libusb 能直接通信，但 Google `fastboot.exe` 可能仍然不识别；本仓库附了一个只读的裸 fastboot 协议脚本 [`scripts/fb_raw.py`](scripts/fb_raw.py)。

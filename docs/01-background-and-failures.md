@@ -55,7 +55,9 @@ fastbootd 只是用户空间的 fastboot 实现，锁态下既不能解锁也不
 - `adb reboot -p` 关机插电：自动以 `cold,charger` 开机；
 - MTK9400-Pro / MTK DeepLoader v2.0.0（内置 `OPLUS_DA_mt6991.bin` + `OPLUS_mt6991.auth`，`mtk.py printgpt`）轮询：全程没有出现任何 Preloader/BROM USB 设备，DA 握手从未开始，自然“拿不到分区表”。
 
-结论：**本机的 Preloader/BROM 不向 Windows 暴露**，没有可用的底层救砖/回读通道。这也是后来“直接写 `lk_a` 风险很高”的根本原因。
+结论：**按当时尝试的方式，本机的 Preloader/BROM 不向 Windows 暴露**，没有可用的底层救砖/回读通道。这也是后来“直接写 `lk_a` 风险很高”的根本原因。
+
+> **后续更新（2026-12-31 晚）**：作者之后通过另一套断电/按键时序成功进入 BROM，MTK DeepLoader（C16）读到了完整 GPT，并完成了 92 个分区的全盘备份与关键分区备份。因此 BROM 不是绝对进不去；具体入口步骤待作者补充。写 `lk_a` 前的风险评估应以“你当前是否能进 BROM”为准。
 
 ### 4. 临时 root 反复掉
 
