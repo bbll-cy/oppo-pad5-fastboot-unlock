@@ -1,0 +1,4 @@
+pyusb>=1.2.1
+# lkpatcher is the LK image parser/patcher used by check_lk_patch.py
+# and indirectly by mtk-lk-unlock.  GitHub install:
+lkpatcher @ git+https://github.com/R0rt1z2/lkpatcher.git

@@ -1,0 +1,16 @@
+# firmware dumps / patched bootloader images -- never publish these
+*.img
+*.bin
+*.apk
+*.zip
+
+# local working files
+work/
+tools/
+tmp/
+__pycache__/
+*.pyc
+*.log
+*.png
+*.jpg
+.venv/
